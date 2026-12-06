@@ -1,14 +1,14 @@
 /**
  * Clipboard formatting — plain text clinical summary.
  */
-import { formatCentile, formatReferenceName, formatSds } from './format.mjs';
+import { formatCalendarAge, formatCentile, formatReferenceName, formatSds } from './format.mjs';
 
 export function formatResultsAsText(results, patientInfo) {
   var lines = [];
   lines.push('GROWTH PARAMETERS');
   lines.push('=================');
   lines.push('Age: ' + (results.age_years !== undefined ? results.age_years.toFixed(2) : 'N/A') + ' years' +
-    (results.age_calendar ? ' (' + results.age_calendar.years + 'y ' + results.age_calendar.months + 'm ' + results.age_calendar.days + 'd)' : ''));
+    (results.age_calendar ? ' (' + formatCalendarAge(results.age_calendar) + ')' : ''));
   lines.push('Reference: ' + formatReferenceName(patientInfo.reference));
   lines.push('');
 

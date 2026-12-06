@@ -50,3 +50,17 @@ export function localDateString(d) {
 export function scrollBehavior() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
+
+/**
+ * Format an age_calendar dict, omitting zero parts ("3 months", "2 years, 5 days").
+ * Mirrors GrowthReportPDF._format_calendar_age in pdf_utils.py.
+ */
+export function formatCalendarAge(ageCal) {
+  if (!ageCal) return '';
+  const unit = (n, name) => n + ' ' + name + (n === 1 ? '' : 's');
+  const parts = [];
+  if (ageCal.years) parts.push(unit(ageCal.years, 'year'));
+  if (ageCal.months) parts.push(unit(ageCal.months, 'month'));
+  if (ageCal.days || !parts.length) parts.push(unit(ageCal.days || 0, 'day'));
+  return parts.join(', ');
+}

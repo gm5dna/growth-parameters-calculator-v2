@@ -384,6 +384,17 @@ describe('calculate request sequencing', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  test('review #24: on-screen age omits zero parts', () => {
+    __testHooks.renderResultsForTest({
+      age_years: 0.25,
+      age_calendar: { years: 0, months: 3, days: 0 },
+      weight: { value: 6, centile: 50, sds: 0 },
+    });
+    const text = document.getElementById('resultsGrid').textContent;
+    expect(text).toContain('3 months');
+    expect(text).not.toContain('0 years');
+  });
+
   test('does not reveal Show Growth Charts while charts are already open', () => {
     const charts = document.getElementById('chartsSection');
     const button = document.getElementById('showChartsBtn');

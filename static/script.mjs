@@ -16,7 +16,7 @@ import {
   validateAtLeastOneMeasurement,
 } from './validation.mjs';
 import { copyResultsToClipboard } from './clipboard.mjs';
-import { formatCentile, formatSds, localDateString, scrollBehavior } from './format.mjs';
+import { formatCentile, formatSds, localDateString, scrollBehavior, formatCalendarAge } from './format.mjs';
 import {
   captureChartImages,
   destroyChart,
@@ -784,18 +784,6 @@ function clearError() {
 /* ------------------------------------------------------------------ */
 /*  Format helpers                                                    */
 /* ------------------------------------------------------------------ */
-
-function formatCalendarAge(ageCal) {
-  if (!ageCal) return '';
-  const y = ageCal.years || 0;
-  const m = ageCal.months || 0;
-  const d = ageCal.days || 0;
-  const parts = [];
-  parts.push(y === 1 ? '1 year' : y + ' years');
-  parts.push(m === 1 ? '1 month' : m + ' months');
-  parts.push(d === 1 ? '1 day' : d + ' days');
-  return parts.join(', ');
-}
 
 function formatMeasurementValue(value, unit) {
   if (value === null || value === undefined) return 'N/A';
