@@ -353,6 +353,37 @@ describe('calculate request sequencing', () => {
     expect(document.getElementById('resultsSection').hasAttribute('hidden')).toBe(true);
   });
 
+  test('review #13: deleting a previous-measurement row schedules recalculation', () => {
+    const tbody = document.createElement('tbody');
+    tbody.id = 'prevMeasurementsBody';
+    document.body.appendChild(tbody);
+    __testHooks.addPreviousMeasurementRowForTest('2024-01-01', '100', '16', '50');
+    __testHooks.resetCalculateState();
+    tbody.querySelector('button').click();
+    jest.advanceTimersByTime(900);
+    expect(tbody.children.length).toBe(0);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('review #13: importing a CSV schedules recalculation', async () => {
+    const tbody = document.createElement('tbody');
+    tbody.id = 'prevMeasurementsBody';
+    document.body.appendChild(tbody);
+    const { importCsv } = await import('../../static/script.mjs');
+    const RealFileReader = global.FileReader;
+    global.FileReader = function () {
+      this.readAsText = () => this.onload({ target: { result: 'date,height,weight,ofc\n2023-01-01,100,15,48' } });
+    };
+    try {
+      importCsv(new File(['x'], 'p.csv'));
+    } finally {
+      global.FileReader = RealFileReader;
+    }
+    jest.advanceTimersByTime(900);
+    expect(tbody.children.length).toBe(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   test('does not reveal Show Growth Charts while charts are already open', () => {
     const charts = document.getElementById('chartsSection');
     const button = document.getElementById('showChartsBtn');

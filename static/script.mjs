@@ -303,7 +303,7 @@ function _makeDeleteCell(onClick) {
 // delete button, wire each input's change to autosave, append the row, and
 // trigger an immediate save.
 function appendDataRow(tbody, tr, inputs) {
-  tr.appendChild(_makeDeleteCell(function() { tr.remove(); debouncedSave(); }));
+  tr.appendChild(_makeDeleteCell(function() { tr.remove(); debouncedSave(); debouncedAutoCalc(); }));
   inputs.forEach(function(input) {
     input.addEventListener('change', debouncedSave);
   });
@@ -423,6 +423,7 @@ function importCsv(file) {
     parsed.rows.forEach(function(cols) {
       addPrevMeasurementRow(cols[0] || '', cols[1] || '', cols[2] || '', cols[3] || '');
     });
+    debouncedAutoCalc();
   };
   reader.readAsText(file);
 }
