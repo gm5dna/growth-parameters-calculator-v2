@@ -67,7 +67,7 @@ def _validate_numeric_range(value, min_val, max_val, name, error_code):
         )
     try:
         value = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValidationError(
             f"{name} must be a number.",
             error_code,
@@ -116,7 +116,7 @@ def _to_whole_number(value, field_label):
         )
     try:
         as_float = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValidationError(
             f"{field_label} must be a whole number.",
             ErrorCodes.INVALID_GESTATION,

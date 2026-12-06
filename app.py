@@ -660,6 +660,7 @@ def export_pdf():
     if selected_dose is not None and (
         isinstance(selected_dose, bool)
         or not isinstance(selected_dose, (int, float))
+        or abs(selected_dose) > 1e300  # huge ints raise OverflowError in isfinite
         or not math.isfinite(selected_dose)
         or not 0 < selected_dose <= _MAX_SELECTED_GH_DOSE_MG
     ):

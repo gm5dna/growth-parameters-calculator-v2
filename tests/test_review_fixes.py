@@ -265,3 +265,24 @@ class TestTopLevelErrorHandlers:
         r = client.post(path, json={**BASE, "weight": 20})
         assert r.status_code == 400
         assert r.get_json()["error_code"] == "ERR_010"
+
+
+class TestOverflowAndNesting:
+    """Review #6 and #7: hostile JSON gives the JSON 400 contract, not a 500."""
+
+    def test_huge_int_weight_is_400(self, client):
+        r = _calc(client, weight=10**400)
+        assert r.status_code == 400
+        assert r.is_json
+
+    def test_huge_int_gestation_is_400(self, client):
+        r = _calc(client, weight=10, gestation_weeks=10**400)
+        assert r.status_code == 400
+
+    def test_huge_int_selected_dose_is_json_400(self, client):
+        r = client.post(
+            "/export-pdf",
+            json={**TestGhSelectedDose.PAYLOAD, "gh_selected_daily_dose_mg": 10**400},
+        )
+        assert r.status_code == 400
+        assert r.is_json
