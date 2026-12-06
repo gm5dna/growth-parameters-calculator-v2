@@ -155,7 +155,10 @@ def _parse_json_request():
             "Request body must be JSON with Content-Type: application/json.",
             ErrorCodes.INVALID_INPUT,
         )
-    data = request.get_json(silent=True)
+    try:
+        data = request.get_json(silent=True)
+    except RecursionError:  # silent=True only suppresses ValueError
+        data = None
     if not isinstance(data, dict):
         raise ValidationError(
             "Request body must be a JSON object.",

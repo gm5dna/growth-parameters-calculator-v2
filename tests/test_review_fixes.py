@@ -286,3 +286,12 @@ class TestOverflowAndNesting:
         )
         assert r.status_code == 400
         assert r.is_json
+
+    def test_deeply_nested_json_is_400(self, client):
+        r = client.post(
+            "/calculate",
+            data="[" * 100000 + "]" * 100000,
+            content_type="application/json",
+        )
+        assert r.status_code == 400
+        assert r.is_json
