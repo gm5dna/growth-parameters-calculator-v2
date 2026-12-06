@@ -89,8 +89,6 @@ def _decode_chart_image(data_url):
 BLUE_ACCENT = colors.HexColor("#096b78")
 HEADER_BG = colors.HexColor("#e8f4f6")
 GRID_LINE = colors.HexColor("#e5e7eb")
-WARNING_BG = colors.HexColor("#fef3c7")
-WARNING_BORDER = colors.HexColor("#f59e0b")
 
 
 def _table_style(font_size, v_pad, h_pad):
