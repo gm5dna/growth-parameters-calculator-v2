@@ -122,15 +122,14 @@ def request_entity_too_large(_error):
 
 # Conservative Content-Security-Policy. Chart.js + its annotation plugin are
 # self-hosted under /static/vendor/, so script-src stays strict ('self'). The
-# Google Fonts stylesheet (loaded from fonts.googleapis.com) pulls font files
-# from fonts.gstatic.com. All CSS now lives in style.css (no inline <style> or
+# Material Symbols font is self-hosted too (no third-party origins). All CSS lives in style.css (no inline <style> or
 # style attributes in markup — JS uses CSSOM, which CSP does not gate), so
 # style-src no longer needs 'unsafe-inline'.
 _CSP_POLICY = "; ".join([
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",
