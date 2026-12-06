@@ -38,6 +38,7 @@ Important frontend modules include:
 - `static/state.mjs` for shared browser-side state.
 - `static/validation.mjs` for client-side validation messages.
 - `static/clipboard.mjs` for copy-to-clipboard formatting.
+- `static/format.mjs` for shared formatting helpers.
 
 ## Clinical Safety Rules
 

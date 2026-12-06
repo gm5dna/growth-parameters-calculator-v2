@@ -153,3 +153,29 @@ describe('formatResultsAsText review fixes', () => {
   });
 });
 
+
+describe('formatCalendarAge (review #24: one format, matches the PDF)', () => {
+  let formatCalendarAge;
+  beforeAll(async () => {
+    ({ formatCalendarAge } = await import('../../static/format.mjs'));
+  });
+
+  test.each([
+    [{ years: 0, months: 3, days: 0 }, '3 months'],
+    [{ years: 1, months: 1, days: 1 }, '1 year, 1 month, 1 day'],
+    [{ years: 3, months: 0, days: 0 }, '3 years'],
+    [{ years: 2, months: 0, days: 5 }, '2 years, 5 days'],
+    [{ years: 0, months: 0, days: 0 }, '0 days'],
+    [null, ''],
+  ])('%j -> %s', (input, expected) => {
+    expect(formatCalendarAge(input)).toBe(expected);
+  });
+
+  test('clipboard uses the shared format', () => {
+    const text = formatResultsAsText(
+      { age_years: 0.25, age_calendar: { years: 0, months: 3, days: 0 } },
+      { sex: 'male', reference: 'uk-who' },
+    );
+    expect(text).toContain('Age: 0.25 years (3 months)');
+  });
+});

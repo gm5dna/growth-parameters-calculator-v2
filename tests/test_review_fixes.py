@@ -193,8 +193,13 @@ class TestGhSelectedDose:
 
     def test_pdf_uses_selected_dose(self):
         text = self._text({"gh_dose": {"initial_daily_dose": 1.4, "selected_daily_dose_mg": 1.5}})
-        assert "Selected daily dose (pen-rounded): 1.50 mg/day" in text
-        assert "10.50 mg/week" in text
+        assert "Selected daily dose (pen-rounded): 1.500 mg/day" in text
+        assert "10.500 mg/week" in text
+
+    def test_pdf_selected_dose_matches_screen_3dp(self):
+        # Review #3: 0.575 must not print as 0.57 (2 dp float half-rounding).
+        text = self._text({"gh_dose": {"initial_daily_dose": 0.6, "selected_daily_dose_mg": 0.575}})
+        assert "0.575 mg/day" in text
 
     def test_pdf_default_without_selected(self):
         assert "GH initial dose" in self._text({"gh_dose": {"initial_daily_dose": 1.4}})
@@ -260,3 +265,33 @@ class TestTopLevelErrorHandlers:
         r = client.post(path, json={**BASE, "weight": 20})
         assert r.status_code == 400
         assert r.get_json()["error_code"] == "ERR_010"
+
+
+class TestOverflowAndNesting:
+    """Review #6 and #7: hostile JSON gives the JSON 400 contract, not a 500."""
+
+    def test_huge_int_weight_is_400(self, client):
+        r = _calc(client, weight=10**400)
+        assert r.status_code == 400
+        assert r.is_json
+
+    def test_huge_int_gestation_is_400(self, client):
+        r = _calc(client, weight=10, gestation_weeks=10**400)
+        assert r.status_code == 400
+
+    def test_huge_int_selected_dose_is_json_400(self, client):
+        r = client.post(
+            "/export-pdf",
+            json={**TestGhSelectedDose.PAYLOAD, "gh_selected_daily_dose_mg": 10**400},
+        )
+        assert r.status_code == 400
+        assert r.is_json
+
+    def test_deeply_nested_json_is_400(self, client):
+        r = client.post(
+            "/calculate",
+            data="[" * 100000 + "]" * 100000,
+            content_type="application/json",
+        )
+        assert r.status_code == 400
+        assert r.is_json

@@ -2,6 +2,8 @@
 import importlib.metadata
 import json
 
+import pytest
+
 from validation import PARENT_HEIGHT_LIMITS
 
 
@@ -493,6 +495,48 @@ class TestReferenceCapabilityEnforcement:
         )
         assert response.status_code == 422
         assert response.get_json()["error_code"] == "ERR_011"
+
+    def test_turner_weight_with_height_warns_and_keeps_height(self, client):
+        # Review #0: unsupported weight must not block the height centile
+        # and must still feed BSA.
+        response = client.post(
+            "/calculate",
+            json=self._payload(
+                reference="turners-syndrome",
+                birth_date="2015-01-01",
+                measurement_date="2025-01-01",
+                height=120.0,
+                weight=25.0,
+            ),
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert "height" in data["results"]
+        assert "weight" not in data["results"]
+        assert data["results"]["bsa"]["method"] == "Boyd"
+        assert any("weight" in m for m in data["results"]["validation_messages"])
+
+    def test_unsupported_previous_measurement_warns_and_is_skipped(self, client):
+        # Review #4: CDC has no corrected SDS before 0 y; the previous weight
+        # must be skipped with a dated warning, not abort the request.
+        response = client.post(
+            "/calculate",
+            json={
+                "sex": "male",
+                "birth_date": "2025-01-01",
+                "measurement_date": "2025-09-01",
+                "reference": "cdc",
+                "gestation_weeks": 28,
+                "gestation_days": 0,
+                "weight": 6.0,
+                "previous_measurements": [{"date": "2025-02-01", "weight": 1.5}],
+            },
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert "weight" in data["results"]
+        assert "previous_measurements" not in data["results"]
+        assert any("2025-02-01" in m for m in data["results"]["validation_messages"])
 
     def test_turner_ofc_rejected(self, client):
         response = client.post(
@@ -1003,41 +1047,28 @@ class TestPatientInfoAllowList:
         assert r.status_code == 400
 
 
-class TestCalculateRateLimit:
-    def test_calculate_returns_429_over_budget(self, app):
-        """Confirm /calculate honours the `CALC_RATE_LIMIT` env var.
+class TestRateLimits:
+    @pytest.mark.parametrize("path", ["/calculate", "/chart-data", "/export-pdf"])
+    def test_returns_429_over_budget(self, app, path):
+        """Each POST endpoint honours its env-configured rate limit.
 
         The `client` fixture disables the limiter globally for normal tests;
-        re-enable it here with a tight budget and assert that the Nth+1
-        request returns 429.
+        re-enable it here and assert that the budget (default 30/min for
+        /calculate and /chart-data, 10/min for /export-pdf) is exhausted
+        within 35 requests. Payload validity is irrelevant: rejected requests
+        still count against the budget.
         """
         from app import limiter
         limiter.enabled = True
-        try:
-            limiter.reset()
-        except Exception:
-            pass
+        limiter.reset()
         c = app.test_client()
-        payload = {
-            "sex": "male",
-            "birth_date": "2020-06-15",
-            "measurement_date": "2023-06-15",
-            "weight": 14.5,
-        }
         try:
-            last_status = None
-            for _ in range(35):
-                r = c.post("/calculate", json=payload)
-                last_status = r.status_code
-                if last_status == 429:
-                    break
-            assert last_status == 429
+            statuses = [c.post(path, json={}).status_code for _ in range(35)]
+            assert 429 in statuses
+            assert 429 not in statuses[:5]
         finally:
             limiter.enabled = False
-            try:
-                limiter.reset()
-            except Exception:
-                pass
+            limiter.reset()
 
 
 class TestGestationCorrectionSemantics:

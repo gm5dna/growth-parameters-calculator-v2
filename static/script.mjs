@@ -16,7 +16,7 @@ import {
   validateAtLeastOneMeasurement,
 } from './validation.mjs';
 import { copyResultsToClipboard } from './clipboard.mjs';
-import { formatCentile, formatSds, localDateString } from './format.mjs';
+import { formatCentile, formatSds, localDateString, scrollBehavior, formatCalendarAge } from './format.mjs';
 import {
   captureChartImages,
   destroyChart,
@@ -303,7 +303,7 @@ function _makeDeleteCell(onClick) {
 // delete button, wire each input's change to autosave, append the row, and
 // trigger an immediate save.
 function appendDataRow(tbody, tr, inputs) {
-  tr.appendChild(_makeDeleteCell(function() { tr.remove(); debouncedSave(); }));
+  tr.appendChild(_makeDeleteCell(function() { tr.remove(); debouncedSave(); debouncedAutoCalc(); }));
   inputs.forEach(function(input) {
     input.addEventListener('change', debouncedSave);
   });
@@ -423,6 +423,7 @@ function importCsv(file) {
     parsed.rows.forEach(function(cols) {
       addPrevMeasurementRow(cols[0] || '', cols[1] || '', cols[2] || '', cols[3] || '');
     });
+    debouncedAutoCalc();
   };
   reader.readAsText(file);
 }
@@ -668,14 +669,15 @@ async function handleSubmit(event) {
 
   // Client-side validation (UX only)
   if (!runClientValidation(payload)) {
+    // Drop any in-flight response so it cannot render over the invalid form.
+    ++activeCalculateRequestId;
+    setLoadingState(false);
     clearStaleResults();
     return;
   }
 
-  // Bump the request id only AFTER validation passes. Otherwise a superseding
-  // submit that fails validation would advance activeCalculateRequestId and
-  // strand an in-flight valid request — its finally{} would no longer match,
-  // leaving the button stuck on the spinner.
+  // A validation failure above also bumps the id (and resets the spinner), so
+  // an older in-flight response is discarded rather than shown.
   var requestId = ++activeCalculateRequestId;
 
   setLoadingState(true);
@@ -723,6 +725,8 @@ async function handleSubmit(event) {
 // Hide results, destroy the chart and drop app state so stale results never
 // sit next to an edited form (review M7).
 function clearStaleResults() {
+  var statusEl = document.getElementById('resultsStatus');
+  if (statusEl) statusEl.textContent = '';
   if (resultsSection) resultsSection.setAttribute('hidden', '');
   destroyChart();
   resetAppState();
@@ -780,18 +784,6 @@ function clearError() {
 /* ------------------------------------------------------------------ */
 /*  Format helpers                                                    */
 /* ------------------------------------------------------------------ */
-
-function formatCalendarAge(ageCal) {
-  if (!ageCal) return '';
-  const y = ageCal.years || 0;
-  const m = ageCal.months || 0;
-  const d = ageCal.days || 0;
-  const parts = [];
-  parts.push(y === 1 ? '1 year' : y + ' years');
-  parts.push(m === 1 ? '1 month' : m + ' months');
-  parts.push(d === 1 ? '1 day' : d + ' days');
-  return parts.join(', ');
-}
 
 function formatMeasurementValue(value, unit) {
   if (value === null || value === undefined) return 'N/A';
@@ -1065,6 +1057,15 @@ function displayResults(results, options, payload) {
   // Show results section
   resultsSection.removeAttribute('hidden');
 
+  // Announce via an always-rendered live region (the section itself is
+  // un-hidden in the same step as it is filled, which readers often miss).
+  var statusEl = document.getElementById('resultsStatus');
+  if (statusEl) {
+    var nWarn = (results.validation_messages || []).length;
+    statusEl.textContent = 'Results updated' +
+      (nWarn ? ', ' + nWarn + (nWarn === 1 ? ' warning' : ' warnings') : '') + '.';
+  }
+
   if (chartsSection && !chartsSection.hidden) {
     renderAgeRangeSelector();
     loadAndRenderChart();
@@ -1072,7 +1073,7 @@ function displayResults(results, options, payload) {
 
   // Scroll results into view (only on manual submit, not auto-calc)
   if (!options.suppressScroll) {
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    resultsSection.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   }
 }
 
@@ -1202,8 +1203,13 @@ function autoCalculate() {
   var height = document.getElementById('height')?.value;
   var ofc = document.getElementById('ofc')?.value;
 
-  if (!sex || !dob || !measDate) return;
-  if (!weight && !height && !ofc) return;
+  if (!sex || !dob || !measDate || (!weight && !height && !ofc)) {
+    // Incomplete inputs: drop in-flight responses and any now-stale results.
+    ++activeCalculateRequestId;
+    setLoadingState(false);
+    if (resultsSection && !resultsSection.hidden) clearStaleResults();
+    return;
+  }
 
   nextSubmitIsAuto = true;
   if (form) form.requestSubmit();
@@ -1446,6 +1452,7 @@ export const __testHooks = {
   scheduleAutoCalculate: function () {
     debouncedAutoCalc();
   },
+  autoCalculateForTest: autoCalculate,
   resetCalculateState: function () {
     nextSubmitIsAuto = false;
     activeCalculateRequestId = 0;

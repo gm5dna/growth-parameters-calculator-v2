@@ -9,7 +9,7 @@
  * plotting, MPH display, tooltips).
  */
 
-import { formatCentile, formatSds, localDateString } from './format.mjs';
+import { formatCentile, formatSds, localDateString, scrollBehavior } from './format.mjs';
 import { appState } from './state.mjs';
 
 /* ------------------------------------------------------------------ */
@@ -403,7 +403,7 @@ export function showCharts(chartType = 'height') {
   if (showChartsBtn) showChartsBtn.hidden = true;
 
   switchChartType(chartType);
-  if (chartsSection) chartsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (chartsSection) chartsSection.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
 /**

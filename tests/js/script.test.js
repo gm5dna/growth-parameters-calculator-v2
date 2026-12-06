@@ -312,6 +312,89 @@ describe('calculate request sequencing', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  test('review #11: in-flight result is dropped when a later submit fails validation', async () => {
+    let resolveFetch;
+    global.fetch = jest.fn(() => new Promise((r) => { resolveFetch = r; }));
+    const formEl = document.getElementById('growthForm');
+    formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    document.getElementById('weight').value = '500';
+    formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    resolveFetch({
+      ok: true,
+      json: async () => ({ success: true, results: { age_years: 6, weight: { value: 20.5, centile: 45.9, sds: -0.1 } } }),
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(document.getElementById('resultsSection').hasAttribute('hidden')).toBe(true);
+    expect(document.getElementById('calculateBtn').disabled).toBe(false);
+  });
+
+  test('review #12: auto-calc with incomplete inputs clears stale results', () => {
+    const results = document.getElementById('resultsSection');
+    results.removeAttribute('hidden');
+    ['weight', 'height', 'ofc'].forEach((id) => { document.getElementById(id).value = ''; });
+    __testHooks.autoCalculateForTest();
+    expect(results.hasAttribute('hidden')).toBe(true);
+  });
+
+  test('review #12: auto-calc with incomplete inputs drops in-flight responses', async () => {
+    let resolveFetch;
+    global.fetch = jest.fn(() => new Promise((r) => { resolveFetch = r; }));
+    document.getElementById('growthForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    document.getElementById('birthDate').value = '';
+    __testHooks.autoCalculateForTest();
+    resolveFetch({
+      ok: true,
+      json: async () => ({ success: true, results: { age_years: 6, weight: { value: 20.5, centile: 45.9, sds: -0.1 } } }),
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(document.getElementById('resultsSection').hasAttribute('hidden')).toBe(true);
+  });
+
+  test('review #13: deleting a previous-measurement row schedules recalculation', () => {
+    const tbody = document.createElement('tbody');
+    tbody.id = 'prevMeasurementsBody';
+    document.body.appendChild(tbody);
+    __testHooks.addPreviousMeasurementRowForTest('2024-01-01', '100', '16', '50');
+    __testHooks.resetCalculateState();
+    tbody.querySelector('button').click();
+    jest.advanceTimersByTime(900);
+    expect(tbody.children.length).toBe(0);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('review #13: importing a CSV schedules recalculation', async () => {
+    const tbody = document.createElement('tbody');
+    tbody.id = 'prevMeasurementsBody';
+    document.body.appendChild(tbody);
+    const { importCsv } = await import('../../static/script.mjs');
+    const RealFileReader = global.FileReader;
+    global.FileReader = function () {
+      this.readAsText = () => this.onload({ target: { result: 'date,height,weight,ofc\n2023-01-01,100,15,48' } });
+    };
+    try {
+      importCsv({}); // the stubbed FileReader ignores the file
+    } finally {
+      global.FileReader = RealFileReader;
+    }
+    jest.advanceTimersByTime(900);
+    expect(tbody.children.length).toBe(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('review #24: on-screen age omits zero parts', () => {
+    __testHooks.renderResultsForTest({
+      age_years: 0.25,
+      age_calendar: { years: 0, months: 3, days: 0 },
+      weight: { value: 6, centile: 50, sds: 0 },
+    });
+    const text = document.getElementById('resultsGrid').textContent;
+    expect(text).toContain('3 months');
+    expect(text).not.toContain('0 years');
+  });
+
   test('does not reveal Show Growth Charts while charts are already open', () => {
     const charts = document.getElementById('chartsSection');
     const button = document.getElementById('showChartsBtn');

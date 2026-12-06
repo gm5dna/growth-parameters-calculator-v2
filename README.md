@@ -9,7 +9,7 @@ A stateless, single-page web application for NHS clinicians to calculate paediat
 ## Features
 
 - **Growth centiles and SDS** for weight, height, head circumference (OFC), and BMI using the [rcpchgrowth](https://github.com/rcpch/rcpchgrowth-python) library
-- **Multiple growth references** — UK-WHO (default), Turner Syndrome, Trisomy 21, CDC
+- **Multiple growth references** — UK-WHO (default), Turner Syndrome, Trisomy 21, CDC, WHO, Trisomy 21 (AAP, US)
 - **Interactive growth charts** with centile curves (0.4th–99.6th), measurement plotting, and mid-parental height display
 - **Previous measurements** tracking with CSV import/export and height velocity calculation
 - **Bone age assessment** with height-for-bone-age centile/SDS
@@ -136,6 +136,7 @@ static/
   script.mjs            Main frontend logic
   charts.mjs            Chart.js integration and chart management
   clipboard.mjs         Clipboard formatting and copy
+  format.mjs            Shared formatting helpers
   validation.mjs        Client-side validation
   state.mjs             Shared browser app state
   style.css             All styles, light/dark theme via CSS variables
@@ -176,7 +177,7 @@ Production runs under Gunicorn (matching the Dockerfile). Never use `python app.
 
 ```bash
 # Production start command (used by the Docker image)
-gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 120 --access-logfile - app:app
+gunicorn --bind "0.0.0.0:${PORT:-8080}" --workers "${WEB_CONCURRENCY:-1}" --threads 4 --timeout 120 --no-control-socket --access-logfile - app:app
 ```
 
 ### Environment variables
@@ -188,6 +189,7 @@ gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 120 --ac
 | `MAX_UPLOAD_BYTES` | Maximum request body size in bytes | `10485760` (10 MB) |
 | `MAX_CHART_IMAGE_BYTES` | Maximum decoded size of any single chart PNG | `2097152` (2 MB) |
 | `MAX_CHART_IMAGE_DIM` | Maximum width/height of any single chart PNG (pixels) | `4000` |
+| `WEB_CONCURRENCY` | Gunicorn worker count (as in the Dockerfile CMD); rate limits are per-worker unless `RATELIMIT_STORAGE_URI` is shared | `1` |
 | `MAX_CHART_IMAGES` | Maximum number of chart images accepted per `/export-pdf` request | `10` |
 | `CALC_RATE_LIMIT` | Per-IP rate limit applied to `/calculate` and `/chart-data` | `"30 per minute"` |
 | `PDF_RATE_LIMIT` | Per-IP rate limit applied to `/export-pdf` | `"10 per minute"` |

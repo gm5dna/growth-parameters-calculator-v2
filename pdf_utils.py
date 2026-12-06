@@ -89,8 +89,6 @@ def _decode_chart_image(data_url):
 BLUE_ACCENT = colors.HexColor("#096b78")
 HEADER_BG = colors.HexColor("#e8f4f6")
 GRID_LINE = colors.HexColor("#e5e7eb")
-WARNING_BG = colors.HexColor("#fef3c7")
-WARNING_BORDER = colors.HexColor("#f59e0b")
 
 
 def _table_style(font_size, v_pad, h_pad):
@@ -470,8 +468,8 @@ class GrowthReportPDF:
                 # Pen-rounded dose chosen on screen — state it as the daily dose.
                 items.append(
                     f"\u2022 <b>GH dose:</b> Selected daily dose (pen-rounded): "
-                    f"{self._fmt_value(selected, 2)} mg/day "
-                    f"({self._fmt_value(selected * 7, 2)} mg/week)"
+                    f"{self._fmt_value(selected, 3)} mg/day "
+                    f"({self._fmt_value(selected * 7, 3)} mg/week)"
                 )
             elif daily is not None:
                 daily_str = self._fmt_value(daily, 1)

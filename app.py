@@ -155,7 +155,10 @@ def _parse_json_request():
             "Request body must be JSON with Content-Type: application/json.",
             ErrorCodes.INVALID_INPUT,
         )
-    data = request.get_json(silent=True)
+    try:
+        data = request.get_json(silent=True)
+    except RecursionError:  # silent=True only suppresses ValueError
+        data = None
     if not isinstance(data, dict):
         raise ValidationError(
             "Request body must be a JSON object.",
@@ -222,10 +225,20 @@ def perform_calculation(data):
 
     all_warnings = []
     first_measurement = None
+    unsupported_error = None
     for method, value in [("weight", weight), ("height", height), ("ofc", ofc)]:
         if value is None:
             continue
-        validate_reference_supports(reference, sex, method, effective_age_years)
+        try:
+            validate_reference_supports(reference, sex, method, effective_age_years)
+        except ValidationError as e:
+            if e.code != ErrorCodes.UNSUPPORTED_REFERENCE:
+                raise
+            # Warn and skip, as BMI does, so the other measurements (and
+            # weight-based BSA / GH dose) still work.
+            all_warnings.append(e.message)
+            unsupported_error = unsupported_error or e
+            continue
         measurement_result = create_measurement(
             sex=sex,
             birth_date=birth_date,
@@ -250,6 +263,9 @@ def perform_calculation(data):
                 # compute a dict to match our API contract (PRD-02 section 8.1)
                 edd = expected_delivery_date(birth_date, gestation_weeks, gestation_days)
                 results["corrected_age_calendar"] = calculate_calendar_age(edd, measurement_date)
+
+    if unsupported_error and not any(m in results for m in ("weight", "height", "ofc")):
+        raise unsupported_error
 
     # Auto-calculate BMI when both weight and height are present.
     # Skip silently when the selected reference does not support BMI for
@@ -350,7 +366,17 @@ def perform_calculation(data):
             if raw_value is None or raw_value == "":
                 continue
             value = validator(raw_value)
-            validate_reference_supports(reference, sex, method, prev_effective_age)
+            try:
+                validate_reference_supports(reference, sex, method, prev_effective_age)
+            except ValidationError as e:
+                if e.code != ErrorCodes.UNSUPPORTED_REFERENCE:
+                    raise
+                all_warnings.append(
+                    f"Previous {method} measurement on {prev_date.isoformat()} "
+                    f"was excluded: {e.message}"
+                )
+                skipped_any = True
+                continue
             m = create_measurement(
                 sex=sex,
                 birth_date=birth_date,
@@ -637,6 +663,7 @@ def export_pdf():
     if selected_dose is not None and (
         isinstance(selected_dose, bool)
         or not isinstance(selected_dose, (int, float))
+        or abs(selected_dose) > 1e300  # huge ints raise OverflowError in isfinite
         or not math.isfinite(selected_dose)
         or not 0 < selected_dose <= _MAX_SELECTED_GH_DOSE_MG
     ):
