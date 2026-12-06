@@ -494,6 +494,26 @@ class TestReferenceCapabilityEnforcement:
         assert response.status_code == 422
         assert response.get_json()["error_code"] == "ERR_011"
 
+    def test_turner_weight_with_height_warns_and_keeps_height(self, client):
+        # Review #0: unsupported weight must not block the height centile
+        # and must still feed BSA.
+        response = client.post(
+            "/calculate",
+            json=self._payload(
+                reference="turners-syndrome",
+                birth_date="2015-01-01",
+                measurement_date="2025-01-01",
+                height=120.0,
+                weight=25.0,
+            ),
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert "height" in data["results"]
+        assert "weight" not in data["results"]
+        assert data["results"]["bsa"]["method"] == "Boyd"
+        assert any("weight" in m for m in data["results"]["validation_messages"])
+
     def test_turner_ofc_rejected(self, client):
         response = client.post(
             "/calculate",

@@ -222,10 +222,20 @@ def perform_calculation(data):
 
     all_warnings = []
     first_measurement = None
+    unsupported_error = None
     for method, value in [("weight", weight), ("height", height), ("ofc", ofc)]:
         if value is None:
             continue
-        validate_reference_supports(reference, sex, method, effective_age_years)
+        try:
+            validate_reference_supports(reference, sex, method, effective_age_years)
+        except ValidationError as e:
+            if e.code != ErrorCodes.UNSUPPORTED_REFERENCE:
+                raise
+            # Warn and skip, as BMI does, so the other measurements (and
+            # weight-based BSA / GH dose) still work.
+            all_warnings.append(e.message)
+            unsupported_error = unsupported_error or e
+            continue
         measurement_result = create_measurement(
             sex=sex,
             birth_date=birth_date,
@@ -250,6 +260,9 @@ def perform_calculation(data):
                 # compute a dict to match our API contract (PRD-02 section 8.1)
                 edd = expected_delivery_date(birth_date, gestation_weeks, gestation_days)
                 results["corrected_age_calendar"] = calculate_calendar_age(edd, measurement_date)
+
+    if not any(m in results for m in ("weight", "height", "ofc")):
+        raise unsupported_error
 
     # Auto-calculate BMI when both weight and height are present.
     # Skip silently when the selected reference does not support BMI for
