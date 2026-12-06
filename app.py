@@ -264,7 +264,7 @@ def perform_calculation(data):
                 edd = expected_delivery_date(birth_date, gestation_weeks, gestation_days)
                 results["corrected_age_calendar"] = calculate_calendar_age(edd, measurement_date)
 
-    if not any(m in results for m in ("weight", "height", "ofc")):
+    if unsupported_error and not any(m in results for m in ("weight", "height", "ofc")):
         raise unsupported_error
 
     # Auto-calculate BMI when both weight and height are present.
