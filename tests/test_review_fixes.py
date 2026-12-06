@@ -193,8 +193,13 @@ class TestGhSelectedDose:
 
     def test_pdf_uses_selected_dose(self):
         text = self._text({"gh_dose": {"initial_daily_dose": 1.4, "selected_daily_dose_mg": 1.5}})
-        assert "Selected daily dose (pen-rounded): 1.50 mg/day" in text
-        assert "10.50 mg/week" in text
+        assert "Selected daily dose (pen-rounded): 1.500 mg/day" in text
+        assert "10.500 mg/week" in text
+
+    def test_pdf_selected_dose_matches_screen_3dp(self):
+        # Review #3: 0.575 must not print as 0.57 (2 dp float half-rounding).
+        text = self._text({"gh_dose": {"initial_daily_dose": 0.6, "selected_daily_dose_mg": 0.575}})
+        assert "0.575 mg/day" in text
 
     def test_pdf_default_without_selected(self):
         assert "GH initial dose" in self._text({"gh_dose": {"initial_daily_dose": 1.4}})
