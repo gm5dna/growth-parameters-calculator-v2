@@ -1207,6 +1207,9 @@ export async function captureChartImages() {
     // Re-hide charts section if it was hidden before
     if (wasHidden) {
         chartsSection.hidden = true;
+        // Drop the restore render started above so it can't build a chart
+        // on the hidden section after we destroy this one.
+        activeChartRequestId++;
         destroyChart();
     }
 

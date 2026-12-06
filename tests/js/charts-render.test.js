@@ -439,6 +439,15 @@ describe('chart image capture for the PDF', () => {
     expect(section.hidden).toBe(true);
   });
 
+  test('no chart is built on the re-hidden section after capture', async () => {
+    HTMLCanvasElement.prototype.toDataURL = jest.fn(() => 'data:image/png;base64,A');
+    await charts.captureChartImages();
+    const built = window.Chart.mock.calls.length;
+    await flush();
+    expect(window.Chart.mock.calls.length).toBe(built);
+    expect(appState.currentChart).toBeNull();
+  });
+
   test("the user's chart tab and age range are restored after capture", async () => {
     document.getElementById('chartsSection').hidden = false;
     await render('weight');
