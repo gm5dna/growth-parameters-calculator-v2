@@ -8,20 +8,16 @@ import pytest
 from rcpchgrowth import measurement_from_sds
 
 from constants import REFERENCE_CAPABILITIES
+from validation import _age_limits
 
 EPS = 1e-3  # years (~9 hours): just inside / just outside a limit
 
 
 def _limits():
     for ref, caps in REFERENCE_CAPABILITIES.items():
-        overrides = caps.get("method_age_overrides", {})
         for sex in sorted(caps["sexes"]):
             for method in sorted(caps["methods"]):
-                lo, hi = (
-                    overrides.get(f"{method}_{sex}")
-                    or overrides.get(method)
-                    or (caps["min_age"], caps["max_age"])
-                )
+                lo, hi = _age_limits(ref, sex, method)
                 yield pytest.param(ref, sex, method, lo, hi, id=f"{ref}-{sex}-{method}")
 
 
