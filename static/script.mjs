@@ -725,6 +725,8 @@ async function handleSubmit(event) {
 // Hide results, destroy the chart and drop app state so stale results never
 // sit next to an edited form (review M7).
 function clearStaleResults() {
+  var statusEl = document.getElementById('resultsStatus');
+  if (statusEl) statusEl.textContent = '';
   if (resultsSection) resultsSection.setAttribute('hidden', '');
   destroyChart();
   resetAppState();
@@ -1066,6 +1068,15 @@ function displayResults(results, options, payload) {
 
   // Show results section
   resultsSection.removeAttribute('hidden');
+
+  // Announce via an always-rendered live region (the section itself is
+  // un-hidden in the same step as it is filled, which readers often miss).
+  var statusEl = document.getElementById('resultsStatus');
+  if (statusEl) {
+    var nWarn = (results.validation_messages || []).length;
+    statusEl.textContent = 'Results updated' +
+      (nWarn ? ', ' + nWarn + (nWarn === 1 ? ' warning' : ' warnings') : '') + '.';
+  }
 
   if (chartsSection && !chartsSection.hidden) {
     renderAgeRangeSelector();
