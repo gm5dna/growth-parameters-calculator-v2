@@ -98,6 +98,7 @@ jobs:
           done
           if [ "$ok" != 1 ]; then echo "Container never became healthy"; exit 1; fi
           curl -fsS http://127.0.0.1:18080/health | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='healthy', d"
+          curl -fsS -o /dev/null -w '%{content_type}\n' http://127.0.0.1:18080/static/vendor/material-symbols/material-symbols-outlined.woff2 | grep -qx 'font/woff2'
           curl -fsS -X POST http://127.0.0.1:18080/calculate \
             -H 'Content-Type: application/json' \
             -d '{"sex":"female","birth_date":"2020-01-15","measurement_date":"2026-09-01","height":112,"reference":"uk-who"}' \

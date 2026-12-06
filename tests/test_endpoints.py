@@ -969,6 +969,13 @@ class TestSecurityHeaders:
         assert "frame-ancestors 'none'" in csp
         assert "googleapis" not in csp and "gstatic" not in csp
 
+    def test_icon_font_served_as_woff2(self, client):
+        # python:slim has no /etc/mime.types, so without an explicit mapping
+        # the font went out as application/octet-stream in production.
+        r = client.get("/static/vendor/material-symbols/material-symbols-outlined.woff2")
+        assert r.status_code == 200
+        assert r.mimetype == "font/woff2"
+
     def test_csp_header_present_on_json_endpoints(self, client):
         r = client.post(
             "/calculate",

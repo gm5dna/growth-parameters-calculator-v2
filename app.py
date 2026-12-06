@@ -1,6 +1,7 @@
 """Flask application — routes and orchestration."""
 import logging
 import math
+import mimetypes
 import os
 from datetime import datetime as dt
 from datetime import timedelta
@@ -66,6 +67,10 @@ from validation import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# The python:slim image's MIME table lacks .woff2, so the icon font went out
+# as application/octet-stream. Register it explicitly.
+mimetypes.add_type("font/woff2", ".woff2")
 
 app = Flask(__name__)
 # Cap request bodies to protect /export-pdf in particular, which accepts
