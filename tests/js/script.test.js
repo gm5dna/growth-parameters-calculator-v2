@@ -330,6 +330,29 @@ describe('calculate request sequencing', () => {
     expect(document.getElementById('calculateBtn').disabled).toBe(false);
   });
 
+  test('review #12: auto-calc with incomplete inputs clears stale results', () => {
+    const results = document.getElementById('resultsSection');
+    results.removeAttribute('hidden');
+    ['weight', 'height', 'ofc'].forEach((id) => { document.getElementById(id).value = ''; });
+    __testHooks.autoCalculateForTest();
+    expect(results.hasAttribute('hidden')).toBe(true);
+  });
+
+  test('review #12: auto-calc with incomplete inputs drops in-flight responses', async () => {
+    let resolveFetch;
+    global.fetch = jest.fn(() => new Promise((r) => { resolveFetch = r; }));
+    document.getElementById('growthForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    document.getElementById('birthDate').value = '';
+    __testHooks.autoCalculateForTest();
+    resolveFetch({
+      ok: true,
+      json: async () => ({ success: true, results: { age_years: 6, weight: { value: 20.5, centile: 45.9, sds: -0.1 } } }),
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(document.getElementById('resultsSection').hasAttribute('hidden')).toBe(true);
+  });
+
   test('does not reveal Show Growth Charts while charts are already open', () => {
     const charts = document.getElementById('chartsSection');
     const button = document.getElementById('showChartsBtn');

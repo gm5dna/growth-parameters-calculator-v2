@@ -1203,8 +1203,13 @@ function autoCalculate() {
   var height = document.getElementById('height')?.value;
   var ofc = document.getElementById('ofc')?.value;
 
-  if (!sex || !dob || !measDate) return;
-  if (!weight && !height && !ofc) return;
+  if (!sex || !dob || !measDate || (!weight && !height && !ofc)) {
+    // Incomplete inputs: drop in-flight responses and any now-stale results.
+    ++activeCalculateRequestId;
+    setLoadingState(false);
+    if (resultsSection && !resultsSection.hidden) clearStaleResults();
+    return;
+  }
 
   nextSubmitIsAuto = true;
   if (form) form.requestSubmit();
