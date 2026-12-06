@@ -446,9 +446,9 @@ rcpchgrowth==4.6.5 \
     --hash=sha256:69bb0261cd04b3a0ee5ddd406dd725789f46224a294e7810e448fc2747ec5ec8 \
     --hash=sha256:9fb73405e2f7a17759809ca500f2f757bf90fbfc54b202801484e83ebd9c94ca
     # via -r requirements.in
-reportlab==5.0.1 \
-    --hash=sha256:1c36e6bb0e71780c72331eba60da7f602e8d4389a8723825af71342e49d791e8 \
-    --hash=sha256:ebd13154be1c8515e665de70bd2d303ae9ddc3ef47e44afd5116441ca0283a26
+reportlab==5.1.0 \
+    --hash=sha256:59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df \
+    --hash=sha256:6878200464527e87672d19e9f7cfc6bb890e3a6931e74ac6a1a8d1754aa55671
     # via -r requirements.in
 scipy==1.17.1 \
     --hash=sha256:010f4333c96c9bb1a4516269e33cb5917b08ef2166d5556ca2fd9f082a9e6ea0 \
