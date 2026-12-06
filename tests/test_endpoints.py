@@ -2,6 +2,8 @@
 import importlib.metadata
 import json
 
+import pytest
+
 from validation import PARENT_HEIGHT_LIMITS
 
 
@@ -1045,41 +1047,28 @@ class TestPatientInfoAllowList:
         assert r.status_code == 400
 
 
-class TestCalculateRateLimit:
-    def test_calculate_returns_429_over_budget(self, app):
-        """Confirm /calculate honours the `CALC_RATE_LIMIT` env var.
+class TestRateLimits:
+    @pytest.mark.parametrize("path", ["/calculate", "/chart-data", "/export-pdf"])
+    def test_returns_429_over_budget(self, app, path):
+        """Each POST endpoint honours its env-configured rate limit.
 
         The `client` fixture disables the limiter globally for normal tests;
-        re-enable it here with a tight budget and assert that the Nth+1
-        request returns 429.
+        re-enable it here and assert that the budget (default 30/min for
+        /calculate and /chart-data, 10/min for /export-pdf) is exhausted
+        within 35 requests. Payload validity is irrelevant: rejected requests
+        still count against the budget.
         """
         from app import limiter
         limiter.enabled = True
-        try:
-            limiter.reset()
-        except Exception:
-            pass
+        limiter.reset()
         c = app.test_client()
-        payload = {
-            "sex": "male",
-            "birth_date": "2020-06-15",
-            "measurement_date": "2023-06-15",
-            "weight": 14.5,
-        }
         try:
-            last_status = None
-            for _ in range(35):
-                r = c.post("/calculate", json=payload)
-                last_status = r.status_code
-                if last_status == 429:
-                    break
-            assert last_status == 429
+            statuses = [c.post(path, json={}).status_code for _ in range(35)]
+            assert 429 in statuses
+            assert 429 not in statuses[:5]
         finally:
             limiter.enabled = False
-            try:
-                limiter.reset()
-            except Exception:
-                pass
+            limiter.reset()
 
 
 class TestGestationCorrectionSemantics:
