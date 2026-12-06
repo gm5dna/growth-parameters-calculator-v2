@@ -5,10 +5,13 @@ Chart data helper added in Phase 2.
 import contextlib
 import io
 import logging
+import threading
 
 from rcpchgrowth import create_chart, mid_parental_height
 
 from validation import validate_parent_height
+
+_STDOUT_LOCK = threading.Lock()
 
 logger = logging.getLogger(__name__)
 
@@ -60,12 +63,12 @@ def get_chart_data(reference, measurement_method, sex):
     """
     # rcpchgrowth's chart_functions.py uses bare print() for diagnostics (e.g.
     # "There is no UK90 reference data below 23 weeks gestation") on every
-    # UK-WHO chart. redirect_stdout swaps sys.stdout process-wide for the
-    # duration of the call, which is safe under gunicorn sync workers (one
-    # request per worker at a time), and stops that noise reaching gunicorn's
-    # own stdout.
+    # UK-WHO chart. redirect_stdout swaps sys.stdout process-wide, and
+    # gunicorn runs gthread workers (--threads 4), so overlapping requests
+    # could restore sys.stdout out of order and leave it pointing at a leaked
+    # StringIO. Serialise the redirect with a lock.
     captured_stdout = io.StringIO()
-    with contextlib.redirect_stdout(captured_stdout):
+    with _STDOUT_LOCK, contextlib.redirect_stdout(captured_stdout):
         raw = create_chart(
             reference=reference,
             centile_format="cole-nine-centiles",
