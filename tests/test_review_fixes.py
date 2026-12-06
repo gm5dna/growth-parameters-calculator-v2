@@ -337,3 +337,14 @@ class TestOutOfWindowBoneAge:
         inw = text({**base, "within_window": True})
         assert "assessed 01/01/2023" in inw and "outside" not in inw
 
+
+class TestGhDoseUnrounded:
+    def test_dose_not_rounded_to_one_dp(self):
+        from calculations import calculate_gh_dose
+        assert calculate_gh_dose(0.45)["initial_daily_dose"] == 0.45
+
+    def test_pdf_fallback_three_dp_and_per_m2(self):
+        text = TestGhSelectedDose._text(
+            {"gh_dose": {"initial_daily_dose": 0.45}, "bsa": {"value": 0.45, "method": "Boyd"}})
+        assert "0.450 mg/day" in text and "3.150 mg/week" in text
+        assert "7.0 mg/m" in text

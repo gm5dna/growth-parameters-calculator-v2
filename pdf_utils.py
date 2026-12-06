@@ -477,10 +477,12 @@ class GrowthReportPDF:
                     f"({self._fmt_value(selected * 7, 3)} mg/week)"
                 )
             elif daily is not None:
-                daily_str = self._fmt_value(daily, 1)
-                weekly_str = self._fmt_value(daily * 7, 1)
+                weekly = f"{self._fmt_value(daily * 7, 3)} mg/week"
+                bsa = (self.results.get("bsa") or {}).get("value")
+                if bsa:
+                    weekly += f", {self._fmt_value(daily * 7 / bsa, 1)} mg/m\u00b2/week"
                 items.append(
-                    f"\u2022 <b>GH initial dose:</b> {daily_str} mg/day ({weekly_str} mg/week)"
+                    f"\u2022 <b>GH initial dose:</b> {self._fmt_value(daily, 3)} mg/day ({weekly})"
                 )
 
         if not items:
