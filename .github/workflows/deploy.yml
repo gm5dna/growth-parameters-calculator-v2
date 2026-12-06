@@ -62,7 +62,7 @@ jobs:
         run: python -m pytest -q --cov=. --cov-report=term-missing --cov-fail-under=90
 
       - name: Frontend tests
-        run: npm test -- --ci
+        run: npm run test:coverage -- --ci
 
       - name: npm audit
         run: npm audit --audit-level=high
