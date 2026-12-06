@@ -45,3 +45,8 @@ export function localDateString(d) {
   var day = String(date.getDate()).padStart(2, '0');
   return y + '-' + m + '-' + day;
 }
+
+/** Scroll behaviour that honours prefers-reduced-motion. */
+export function scrollBehavior() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}

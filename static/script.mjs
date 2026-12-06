@@ -16,7 +16,7 @@ import {
   validateAtLeastOneMeasurement,
 } from './validation.mjs';
 import { copyResultsToClipboard } from './clipboard.mjs';
-import { formatCentile, formatSds, localDateString } from './format.mjs';
+import { formatCentile, formatSds, localDateString, scrollBehavior } from './format.mjs';
 import {
   captureChartImages,
   destroyChart,
@@ -1074,7 +1074,7 @@ function displayResults(results, options, payload) {
 
   // Scroll results into view (only on manual submit, not auto-calc)
   if (!options.suppressScroll) {
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    resultsSection.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   }
 }
 
