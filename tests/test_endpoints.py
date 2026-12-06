@@ -514,6 +514,28 @@ class TestReferenceCapabilityEnforcement:
         assert data["results"]["bsa"]["method"] == "Boyd"
         assert any("weight" in m for m in data["results"]["validation_messages"])
 
+    def test_unsupported_previous_measurement_warns_and_is_skipped(self, client):
+        # Review #4: CDC has no corrected SDS before 0 y; the previous weight
+        # must be skipped with a dated warning, not abort the request.
+        response = client.post(
+            "/calculate",
+            json={
+                "sex": "male",
+                "birth_date": "2025-01-01",
+                "measurement_date": "2025-09-01",
+                "reference": "cdc",
+                "gestation_weeks": 28,
+                "gestation_days": 0,
+                "weight": 6.0,
+                "previous_measurements": [{"date": "2025-02-01", "weight": 1.5}],
+            },
+        )
+        assert response.status_code == 200
+        data = response.get_json()
+        assert "weight" in data["results"]
+        assert "previous_measurements" not in data["results"]
+        assert any("2025-02-01" in m for m in data["results"]["validation_messages"])
+
     def test_turner_ofc_rejected(self, client):
         response = client.post(
             "/calculate",

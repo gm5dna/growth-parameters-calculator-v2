@@ -363,7 +363,17 @@ def perform_calculation(data):
             if raw_value is None or raw_value == "":
                 continue
             value = validator(raw_value)
-            validate_reference_supports(reference, sex, method, prev_effective_age)
+            try:
+                validate_reference_supports(reference, sex, method, prev_effective_age)
+            except ValidationError as e:
+                if e.code != ErrorCodes.UNSUPPORTED_REFERENCE:
+                    raise
+                all_warnings.append(
+                    f"Previous {method} measurement on {prev_date.isoformat()} "
+                    f"was excluded: {e.message}"
+                )
+                skipped_any = True
+                continue
             m = create_measurement(
                 sex=sex,
                 birth_date=birth_date,
