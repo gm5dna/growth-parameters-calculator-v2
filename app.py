@@ -1,6 +1,7 @@
 """Flask application — routes and orchestration."""
 import logging
 import math
+import mimetypes
 import os
 from datetime import datetime as dt
 from datetime import timedelta
@@ -50,6 +51,7 @@ from utils import (
 from validation import (
     PARENT_HEIGHT_LIMITS,
     ValidationError,
+    reference_max_ages,
     validate_at_least_one_measurement,
     validate_bone_age,
     validate_bone_age_standard,
@@ -66,6 +68,10 @@ from validation import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# The python:slim image's MIME table lacks .woff2, so the icon font went out
+# as application/octet-stream. Register it explicitly.
+mimetypes.add_type("font/woff2", ".woff2")
 
 app = Flask(__name__)
 # Cap request bodies to protect /export-pdf in particular, which accepts
@@ -168,7 +174,11 @@ def _parse_json_request():
 
 @app.route("/")
 def index():
-    return render_template("index.html", parent_height_limits=PARENT_HEIGHT_LIMITS)
+    return render_template(
+        "index.html",
+        parent_height_limits=PARENT_HEIGHT_LIMITS,
+        ref_max_age=reference_max_ages(),
+    )
 
 
 @app.route("/health")

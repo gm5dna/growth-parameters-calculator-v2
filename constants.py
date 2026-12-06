@@ -90,11 +90,15 @@ VALID_BONE_AGE_STANDARDS = {"gp", "tw3"}
 # can be rejected with a structured error before hitting the library.
 # method_age_overrides is keyed by "<method>" or "<method>_<sex>" (sex-specific
 # wins) and clamps the generic (min_age, max_age) for that method.
+# Corrected age at 23+0 weeks gestation, the start of UK90 preterm data
+# (rcpchgrowth TWENTY_THREE_WEEKS_GESTATION).
+_TWENTY_THREE_WEEKS_GESTATION = -(40 - 23) * 7 / 365.25
+
 REFERENCE_CAPABILITIES = {
     "uk-who": {
         "sexes": {"male", "female"},
         "methods": {"height", "weight", "ofc", "bmi"},
-        "min_age": -0.33,  # ~23 weeks gestation
+        "min_age": _TWENTY_THREE_WEEKS_GESTATION,
         "max_age": 20.0,
         # Lower bounds mirror rcpchgrowth uk_who.py reference_data_absent() and
         # constants/age_constants.py: TWENTY_FIVE_WEEKS_GESTATION (length) and
@@ -102,8 +106,8 @@ REFERENCE_CAPABILITIES = {
         "method_age_overrides": {
             "height": (-(40 * 7 - 25 * 7) / 365.25, 20.0),  # 25 weeks gestation
             "bmi": (14 / 365.25, 20.0),  # 42 weeks gestation = 14 days of age
-            "ofc_male": (-0.33, 18.0),
-            "ofc_female": (-0.33, 17.0),
+            "ofc_male": (_TWENTY_THREE_WEEKS_GESTATION, 18.0),
+            "ofc_female": (_TWENTY_THREE_WEEKS_GESTATION, 17.0),
         },
     },
     "turners-syndrome": {
@@ -152,8 +156,8 @@ REFERENCE_CAPABILITIES = {
         "min_age": 0.0,
         "max_age": 20.0,
         "method_age_overrides": {
-            "height": (0.083, 20.0),
-            "ofc": (0.083, 20.0),
+            "height": (1 / 12, 20.0),
+            "ofc": (1 / 12, 20.0),
             "bmi": (2.0, 20.0),
         },
     },
