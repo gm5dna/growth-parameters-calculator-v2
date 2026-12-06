@@ -110,6 +110,16 @@ describe('formatResultsAsText', () => {
     expect(text).toContain('Greulich-Pyle');
   });
 
+  test('bone age shows assessment date and window flag', () => {
+    const ba = { bone_age: 8.0, standard: 'gp', sds: 0.39, centile: 65.3, assessment_date: '2023-01-01', height: 130 };
+    const out = formatResultsAsText({ ...baseResults, age_years: 10.0, bone_age_height: { ...ba, within_window: false } }, baseInfo);
+    expect(out).toContain('assessed 01/01/2023');
+    expect(out).toContain('(outside \u00b11 month window)');
+    const inw = formatResultsAsText({ ...baseResults, age_years: 10.0, bone_age_height: { ...ba, within_window: true } }, baseInfo);
+    expect(inw).toContain('assessed 01/01/2023');
+    expect(inw).not.toContain('outside');
+  });
+
   test('omits missing sections', () => {
     const minimal = {
       age_years: 2.0,

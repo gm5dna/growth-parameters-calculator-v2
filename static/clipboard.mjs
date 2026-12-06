@@ -61,7 +61,13 @@ export function formatResultsAsText(results, patientInfo) {
     var chronAge = results.age_years !== undefined ? results.age_years.toFixed(1) : 'N/A';
     var baSds = (ba.sds !== null && ba.sds !== undefined) ? ' (SDS ' + formatSds(ba.sds) + ')' : '';
     lines.push('Bone Age: ' + ba.bone_age + ' years vs chronological age ' + chronAge + ' years' + baSds);
-    lines.push('  Standard: ' + (ba.standard === 'gp' ? 'Greulich-Pyle' : 'TW3'));
+    var baWhen = '';
+    if (ba.assessment_date) {
+      var dp = String(ba.assessment_date).split('-');
+      baWhen = ', assessed ' + (dp.length === 3 ? dp[2] + '/' + dp[1] + '/' + dp[0] : ba.assessment_date) +
+        (ba.within_window === false ? ' (outside \u00b11 month window)' : '');
+    }
+    lines.push('  Standard: ' + (ba.standard === 'gp' ? 'Greulich-Pyle' : 'TW3') + baWhen);
     lines.push('');
   }
 

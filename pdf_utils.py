@@ -454,8 +454,13 @@ class GrowthReportPDF:
             ba_std = "Greulich-Pyle" if ba_std_code == "gp" else "TW3"
             ba_centile = self._fmt_centile(ba.get("centile"))
             ba_sds = self._fmt_sds(ba.get("sds"))
+            ba_when = ""
+            if ba.get("assessment_date"):
+                ba_when = f", assessed {self._format_date(ba['assessment_date'])}"
+                if ba.get("within_window") is False:
+                    ba_when += " (outside \u00b11 month window)"
             items.append(
-                f"\u2022 <b>Bone age:</b> {ba_val} years ({ba_std}) \u2014 "
+                f"\u2022 <b>Bone age:</b> {ba_val} years ({ba_std}{ba_when}) \u2014 "
                 f"height for bone age: centile {ba_centile}, SDS {ba_sds}"
             )
 
