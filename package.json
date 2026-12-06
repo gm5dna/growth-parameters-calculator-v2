@@ -20,11 +20,15 @@
     ],
     "coverageThreshold": {
       "global": {
-        "lines": 65,
-        "branches": 50,
-        "functions": 70,
-        "statements": 65
+        "lines": 80,
+        "branches": 65,
+        "functions": 85,
+        "statements": 80
       }
     }
+  },
+  "overrides": {
+    "glob": "14.0.7",
+    "minimatch": "11.0.10"
   }
 }
