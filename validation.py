@@ -306,8 +306,10 @@ def validate_reference_supports(reference, sex, measurement_method, age_years):
     method_limits = overrides.get(f"{measurement_method}_{sex}") or overrides.get(measurement_method)
     min_age, max_age = method_limits if method_limits else (caps["min_age"], caps["max_age"])
     if age_years < min_age or age_years > max_age:
+        def yrs(x):
+            return f"{x:.3f}".rstrip("0").rstrip(".")
         raise ValidationError(
             f"The {reference} reference does not support {measurement_method} at age "
-            f"{age_years:.2f} years (supported range {min_age}–{max_age} years).",
+            f"{yrs(age_years)} years (supported range {yrs(min_age)}–{yrs(max_age)} years).",
             ErrorCodes.UNSUPPORTED_REFERENCE,
         )
