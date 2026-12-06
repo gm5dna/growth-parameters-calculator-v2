@@ -375,7 +375,7 @@ describe('calculate request sequencing', () => {
       this.readAsText = () => this.onload({ target: { result: 'date,height,weight,ofc\n2023-01-01,100,15,48' } });
     };
     try {
-      importCsv(new File(['x'], 'p.csv'));
+      importCsv({}); // the stubbed FileReader ignores the file
     } finally {
       global.FileReader = RealFileReader;
     }
