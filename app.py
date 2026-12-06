@@ -500,7 +500,7 @@ def perform_calculation(data):
                     months = round(days_diff / 30.4375)
                     all_warnings.append(
                         f"Bone age assessed on {ba_date.strftime('%d/%m/%Y')} is {months} "
-                        "months from the measurement date; height-for-bone-age is shown "
+                        f"month{'' if months == 1 else 's'} from the measurement date; height-for-bone-age is shown "
                         "for reference only."
                     )
 
