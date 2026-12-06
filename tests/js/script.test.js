@@ -312,6 +312,24 @@ describe('calculate request sequencing', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  test('review #11: in-flight result is dropped when a later submit fails validation', async () => {
+    let resolveFetch;
+    global.fetch = jest.fn(() => new Promise((r) => { resolveFetch = r; }));
+    const formEl = document.getElementById('growthForm');
+    formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    document.getElementById('weight').value = '500';
+    formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    resolveFetch({
+      ok: true,
+      json: async () => ({ success: true, results: { age_years: 6, weight: { value: 20.5, centile: 45.9, sds: -0.1 } } }),
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(document.getElementById('resultsSection').hasAttribute('hidden')).toBe(true);
+    expect(document.getElementById('calculateBtn').disabled).toBe(false);
+  });
+
   test('does not reveal Show Growth Charts while charts are already open', () => {
     const charts = document.getElementById('chartsSection');
     const button = document.getElementById('showChartsBtn');

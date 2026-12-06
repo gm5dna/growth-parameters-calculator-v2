@@ -668,14 +668,15 @@ async function handleSubmit(event) {
 
   // Client-side validation (UX only)
   if (!runClientValidation(payload)) {
+    // Drop any in-flight response so it cannot render over the invalid form.
+    ++activeCalculateRequestId;
+    setLoadingState(false);
     clearStaleResults();
     return;
   }
 
-  // Bump the request id only AFTER validation passes. Otherwise a superseding
-  // submit that fails validation would advance activeCalculateRequestId and
-  // strand an in-flight valid request — its finally{} would no longer match,
-  // leaving the button stuck on the spinner.
+  // A validation failure above also bumps the id (and resets the spinner), so
+  // an older in-flight response is discarded rather than shown.
   var requestId = ++activeCalculateRequestId;
 
   setLoadingState(true);
@@ -1446,6 +1447,7 @@ export const __testHooks = {
   scheduleAutoCalculate: function () {
     debouncedAutoCalc();
   },
+  autoCalculateForTest: autoCalculate,
   resetCalculateState: function () {
     nextSubmitIsAuto = false;
     activeCalculateRequestId = 0;
