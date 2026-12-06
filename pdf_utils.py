@@ -454,8 +454,13 @@ class GrowthReportPDF:
             ba_std = "Greulich-Pyle" if ba_std_code == "gp" else "TW3"
             ba_centile = self._fmt_centile(ba.get("centile"))
             ba_sds = self._fmt_sds(ba.get("sds"))
+            ba_when = ""
+            if ba.get("assessment_date"):
+                ba_when = f", assessed {self._format_date(ba['assessment_date'])}"
+                if ba.get("within_window") is False:
+                    ba_when += " (outside \u00b11 month window)"
             items.append(
-                f"\u2022 <b>Bone age:</b> {ba_val} years ({ba_std}) \u2014 "
+                f"\u2022 <b>Bone age:</b> {ba_val} years ({ba_std}{ba_when}) \u2014 "
                 f"height for bone age: centile {ba_centile}, SDS {ba_sds}"
             )
 
@@ -472,10 +477,12 @@ class GrowthReportPDF:
                     f"({self._fmt_value(selected * 7, 3)} mg/week)"
                 )
             elif daily is not None:
-                daily_str = self._fmt_value(daily, 1)
-                weekly_str = self._fmt_value(daily * 7, 1)
+                weekly = f"{self._fmt_value(daily * 7, 3)} mg/week"
+                bsa = (self.results.get("bsa") or {}).get("value")
+                if bsa:
+                    weekly += f", {self._fmt_value(daily * 7 / bsa, 1)} mg/m\u00b2/week"
                 items.append(
-                    f"\u2022 <b>GH initial dose:</b> {daily_str} mg/day ({weekly_str} mg/week)"
+                    f"\u2022 <b>GH initial dose:</b> {self._fmt_value(daily, 3)} mg/day ({weekly})"
                 )
 
         if not items:

@@ -135,5 +135,8 @@ def calculate_height_velocity(current_height, previous_height, interval_days):
 
 
 def calculate_gh_dose(bsa):
-    """Calculate the initial GH daily dose from the standard (7 mg/m2/week)."""
-    return {"initial_daily_dose": round((GH_STANDARD_DOSE_MG_M2_WEEK * bsa) / 7, 1)}
+    """Initial GH daily dose from the standard (7 mg/m2/week), to 3 dp.
+
+    Clinical rounding is done once, to the pen step, on screen.
+    """
+    return {"initial_daily_dose": round((GH_STANDARD_DOSE_MG_M2_WEEK * bsa) / 7, 3)}

@@ -967,6 +967,7 @@ class TestSecurityHeaders:
         assert "default-src 'self'" in csp
         assert "script-src 'self'" in csp
         assert "frame-ancestors 'none'" in csp
+        assert "googleapis" not in csp and "gstatic" not in csp
 
     def test_csp_header_present_on_json_endpoints(self, client):
         r = client.post(

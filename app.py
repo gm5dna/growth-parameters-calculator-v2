@@ -122,15 +122,14 @@ def request_entity_too_large(_error):
 
 # Conservative Content-Security-Policy. Chart.js + its annotation plugin are
 # self-hosted under /static/vendor/, so script-src stays strict ('self'). The
-# Google Fonts stylesheet (loaded from fonts.googleapis.com) pulls font files
-# from fonts.gstatic.com. All CSS now lives in style.css (no inline <style> or
+# Material Symbols font is self-hosted too (no third-party origins). All CSS lives in style.css (no inline <style> or
 # style attributes in markup — JS uses CSSOM, which CSP does not gate), so
 # style-src no longer needs 'unsafe-inline'.
 _CSP_POLICY = "; ".join([
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",
@@ -494,6 +493,14 @@ def perform_calculation(data):
                     all_warnings.append(
                         f"Height SDS for bone age is very extreme ({ba_sds:+.1f} SDS). "
                         "Please verify bone age and height."
+                    )
+
+                if not within_window:
+                    months = round(days_diff / 30.4375)
+                    all_warnings.append(
+                        f"Bone age assessed on {ba_date.strftime('%d/%m/%Y')} is {months} "
+                        f"month{'' if months == 1 else 's'} from the measurement date; height-for-bone-age is shown "
+                        "for reference only."
                     )
 
                 bone_age_result = {

@@ -10,7 +10,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY app.py calculations.py constants.py models.py utils.py validation.py pdf_utils.py ./
 COPY static/ static/

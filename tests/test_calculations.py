@@ -163,4 +163,4 @@ class TestCalculateHeightVelocity:
 class TestCalculateGhDose:
     def test_initial_dose_from_bsa(self):
         result = calculate_gh_dose(0.58)
-        assert result["initial_daily_dose"] == 0.6
+        assert result["initial_daily_dose"] == 0.58

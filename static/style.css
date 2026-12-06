@@ -718,6 +718,34 @@ input::placeholder {
   pointer-events: auto;
 }
 
+/* ── Material Symbols Outlined (self-hosted subset) ─────────
+   Icons: add calculate close content_copy dark_mode delete download error
+          light_mode picture_as_pdf restart_alt show_chart upload warning
+   Axes: opsz 24, wght 400, FILL 0, GRAD 0. If an icon is added, regenerate:
+     curl -A 'Mozilla/5.0 Chrome/120' 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=<sorted,comma,list>'
+   then download the woff2 URL it returns over the file below. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  src: url('vendor/material-symbols/material-symbols-outlined.woff2') format('woff2');
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
 /* ── Material Symbols alignment helper ───────────────────── */
 .material-symbols-outlined {
   font-size: 20px;

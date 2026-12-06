@@ -295,3 +295,56 @@ class TestOverflowAndNesting:
         )
         assert r.status_code == 400
         assert r.is_json
+
+
+class TestOutOfWindowBoneAge:
+    """Review #1: out-of-window bone age is flagged in warnings, PDF and clipboard data."""
+
+    def _res(self, client):
+        r = client.post("/calculate", json={
+            "sex": "male", "birth_date": "2015-01-01", "measurement_date": "2025-01-01",
+            "height": 130,
+            "bone_age_assessments": [{"date": "2023-01-01", "bone_age": 8.0, "standard": "gp"}],
+        })
+        assert r.status_code == 200
+        return r.get_json()["results"]
+
+    def test_warns_with_date_and_interval(self, client):
+        res = self._res(client)
+        assert res["bone_age_height"]["within_window"] is False
+        assert res["bone_age_height"]["assessment_date"] == "2023-01-01"
+        assert any("01/01/2023" in m and "24 months" in m and "reference only" in m
+                   for m in res["validation_messages"])
+
+    def test_no_warning_in_window(self, client):
+        r = client.post("/calculate", json={
+            "sex": "male", "birth_date": "2015-01-01", "measurement_date": "2025-01-01",
+            "height": 130,
+            "bone_age_assessments": [{"date": "2025-01-01", "bone_age": 8.0, "standard": "gp"}],
+        })
+        assert not any("reference only" in m for m in r.get_json()["results"]["validation_messages"])
+
+    def test_pdf_line(self):
+        from pdf_utils import GrowthReportPDF
+        def text(ba):
+            story = []
+            GrowthReportPDF({"bone_age_height": ba}, {})._add_additional_parameters(story)
+            return " ".join(p.text for p in story if hasattr(p, "text"))
+        base = {"bone_age": 8.0, "standard": "gp", "centile": 65.3, "sds": 0.39,
+                "assessment_date": "2023-01-01"}
+        out = text({**base, "within_window": False})
+        assert "assessed 01/01/2023" in out and "outside \u00b11 month window" in out
+        inw = text({**base, "within_window": True})
+        assert "assessed 01/01/2023" in inw and "outside" not in inw
+
+
+class TestGhDoseUnrounded:
+    def test_dose_not_rounded_to_one_dp(self):
+        from calculations import calculate_gh_dose
+        assert calculate_gh_dose(0.45)["initial_daily_dose"] == 0.45
+
+    def test_pdf_fallback_three_dp_and_per_m2(self):
+        text = TestGhSelectedDose._text(
+            {"gh_dose": {"initial_daily_dose": 0.45}, "bsa": {"value": 0.45, "method": "Boyd"}})
+        assert "0.450 mg/day" in text and "3.150 mg/week" in text
+        assert "7.0 mg/m" in text
