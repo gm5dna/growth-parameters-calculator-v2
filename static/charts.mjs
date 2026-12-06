@@ -135,16 +135,21 @@ var AGE_RANGES = {
 };
 
 /**
- * Upper age limit of the reference data per method, in years. Anything not
- * listed runs to 20 years. Mirrors rcpchgrowth's reference_data_absent()
- * rules (and REFERENCE_CAPABILITIES in constants.py).
+ * Upper age limit per reference/sex/method, rendered by the server from
+ * REFERENCE_CAPABILITIES onto <main data-reference-max-age>. Parsed lazily
+ * and re-parsed only if the attribute text changes. Empty when absent.
  */
-var REFERENCE_MAX_AGE = {
-  'uk-who': { ofc: 18 },
-  'trisomy-21': { ofc: 18, bmi: 18.82 },
-  'cdc': { ofc: 3 },
-  'who': { height: 19, weight: 10, bmi: 19, ofc: 5 },
-};
+var maxAgeRaw = null;
+var maxAgeParsed = {};
+function referenceMaxAges() {
+  var el = document.querySelector('[data-reference-max-age]');
+  var raw = el ? el.getAttribute('data-reference-max-age') : '';
+  if (raw !== maxAgeRaw) {
+    maxAgeRaw = raw;
+    try { maxAgeParsed = JSON.parse(raw) || {}; } catch (e) { maxAgeParsed = {}; }
+  }
+  return maxAgeParsed;
+}
 var DEFAULT_MAX_AGE = 20;
 
 function formatAgeRangeLabel(min, max) {
@@ -158,10 +163,10 @@ function formatAgeRangeLabel(min, max) {
  * reaches the cap, later ones are dropped as redundant slivers). Each entry keeps its
  * `sourceIndex` into AGE_RANGES so default selection can map across.
  */
-function getAgeRanges(chartType, reference) {
+function getAgeRanges(chartType, reference, sex) {
   var presets = AGE_RANGES[chartType] || [];
-  var caps = REFERENCE_MAX_AGE[reference] || {};
-  var cap = caps[chartType] || DEFAULT_MAX_AGE;
+  var byRef = referenceMaxAges()[reference] || {};
+  var cap = (byRef[sex] || {})[chartType] || DEFAULT_MAX_AGE;
   var result = [];
   presets.forEach(function (preset, index) {
     if (preset.min >= cap) return;
@@ -180,6 +185,10 @@ function getAgeRanges(chartType, reference) {
     });
   });
   return result;
+}
+
+function currentSex() {
+  return (appState.lastPayload && appState.lastPayload.sex) || 'male';
 }
 
 function currentReference() {
@@ -313,7 +322,7 @@ export function renderAgeRangeSelector(chartType) {
   if (!container) return;
   container.innerHTML = '';
 
-  var ranges = getAgeRanges(chartType, currentReference());
+  var ranges = getAgeRanges(chartType, currentReference(), currentSex());
   var ageYears = (appState.lastResults) ? appState.lastResults.age_years || 0 : 0;
   var hasParentalHeights = (appState.lastResults) ? !!appState.lastResults.mid_parental_height : false;
   var defaultIndex = getDefaultAgeRangeIndex(chartType, ageYears, hasParentalHeights, ranges);
@@ -351,7 +360,7 @@ export async function loadAndRenderChart() {
   var requestId = ++activeChartRequestId;
   var reference = currentReference();
   var sex = (appState.lastPayload) ? appState.lastPayload.sex : 'male';
-  var ranges = getAgeRanges(currentChartType, reference);
+  var ranges = getAgeRanges(currentChartType, reference, sex);
   var ageRange = ranges[currentAgeRangeIndex] || ranges[0];
   var chartTypeForRequest = currentChartType;
 
@@ -1101,7 +1110,7 @@ export function downloadChart() {
     var savedTheme = document.documentElement.getAttribute('data-theme');
     document.documentElement.setAttribute('data-theme', 'light');
 
-    var ranges = getAgeRanges(currentChartType, currentReference());
+    var ranges = getAgeRanges(currentChartType, currentReference(), currentSex());
     var ageRange = ranges[currentAgeRangeIndex] || ranges[0];
     var cacheKey = currentReference() + '|' + currentChartType + '|' + (appState.lastPayload ? appState.lastPayload.sex : 'male');
     var centiles = chartDataCache[cacheKey];
@@ -1161,7 +1170,7 @@ export async function captureChartImages() {
         var type = types[i];
         try {
             var centiles = await fetchChartData(reference, type, sex);
-            var ranges = getAgeRanges(type, reference);
+            var ranges = getAgeRanges(type, reference, sex);
             var ageYears = (appState.lastResults) ? appState.lastResults.age_years || 0 : 0;
             var hasParentalHeights = (appState.lastResults) ? !!appState.lastResults.mid_parental_height : false;
             var defaultIdx = getDefaultAgeRangeIndex(type, ageYears, hasParentalHeights, ranges);

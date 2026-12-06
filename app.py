@@ -51,6 +51,7 @@ from utils import (
 from validation import (
     PARENT_HEIGHT_LIMITS,
     ValidationError,
+    reference_max_ages,
     validate_at_least_one_measurement,
     validate_bone_age,
     validate_bone_age_standard,
@@ -173,7 +174,11 @@ def _parse_json_request():
 
 @app.route("/")
 def index():
-    return render_template("index.html", parent_height_limits=PARENT_HEIGHT_LIMITS)
+    return render_template(
+        "index.html",
+        parent_height_limits=PARENT_HEIGHT_LIMITS,
+        ref_max_age=reference_max_ages(),
+    )
 
 
 @app.route("/health")

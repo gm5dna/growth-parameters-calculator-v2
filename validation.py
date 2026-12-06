@@ -277,6 +277,24 @@ def validate_bone_age_standard(value):
     return value
 
 
+def _age_limits(reference, sex, method):
+    """(min, max) age in years for a combination: method_sex override, then method, then default."""
+    caps = REFERENCE_CAPABILITIES[reference]
+    overrides = caps.get("method_age_overrides", {})
+    return overrides.get(f"{method}_{sex}") or overrides.get(method) or (caps["min_age"], caps["max_age"])
+
+
+def reference_max_ages():
+    """{reference: {sex: {method: max_age}}} for the frontend chart presets."""
+    return {
+        ref: {
+            sex: {m: round(_age_limits(ref, sex, m)[1], 2) for m in caps["methods"]}
+            for sex in caps["sexes"]
+        }
+        for ref, caps in REFERENCE_CAPABILITIES.items()
+    }
+
+
 def validate_reference_supports(reference, sex, measurement_method, age_years):
     """Confirm (reference, sex, method, age) is a supported combination.
 
@@ -302,9 +320,7 @@ def validate_reference_supports(reference, sex, measurement_method, age_years):
         )
     if age_years is None:
         return
-    overrides = caps.get("method_age_overrides", {})
-    method_limits = overrides.get(f"{measurement_method}_{sex}") or overrides.get(measurement_method)
-    min_age, max_age = method_limits if method_limits else (caps["min_age"], caps["max_age"])
+    min_age, max_age = _age_limits(reference, sex, measurement_method)
     if age_years < min_age or age_years > max_age:
         def yrs(x):
             return f"{x:.3f}".rstrip("0").rstrip(".")

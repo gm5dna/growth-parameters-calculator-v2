@@ -82,13 +82,32 @@ describe('age range radios', () => {
 });
 
 describe('reference-aware age range presets', () => {
-  const labels = (chartType, reference) =>
-    __chartTestHooks.getAgeRangesForTest(chartType, reference).map((r) => r.label);
+  // Mirrors the server-rendered data-reference-max-age attribute on <main>.
+  const MAX_AGE = {
+    'uk-who': { male: { ofc: 18 }, female: { ofc: 17 } },
+    'cdc': { male: { ofc: 3 }, female: { ofc: 3 } },
+    'who': { male: { height: 19, weight: 10, bmi: 19, ofc: 5.08 }, female: { height: 19, weight: 10, bmi: 19, ofc: 5.08 } },
+  };
+  beforeEach(() => {
+    document.body.innerHTML = `<main data-reference-max-age='${JSON.stringify(MAX_AGE)}'></main>`;
+  });
+  const labels = (chartType, reference, sex = 'male') =>
+    __chartTestHooks.getAgeRangesForTest(chartType, reference, sex).map((r) => r.label);
+
+  test('female UK-WHO OFC is clamped to 17 years from the server attribute', () => {
+    expect(__chartTestHooks.getAgeRangesForTest('ofc', 'uk-who', 'female').pop().max).toBe(17);
+    expect(__chartTestHooks.getAgeRangesForTest('ofc', 'uk-who', 'male').pop().max).toBe(18);
+  });
+
+  test('falls back to 20 years when the attribute is absent', () => {
+    document.body.innerHTML = '<main></main>';
+    expect(__chartTestHooks.getAgeRangesForTest('ofc', 'who', 'male').pop().max).toBe(18);
+  });
 
   test.each([
     ['UK-WHO keeps the full preset list', 'height', 'uk-who', ['0\u20132 years', '0\u20134 years', '0\u201318 years', '2\u201318 years', '8\u201320 years']],
     ['WHO weight is clamped to 10 years and later presets dropped', 'weight', 'who', ['0\u20132 years', '0\u20134 years', '0\u201310 years']],
-    ['WHO OFC is clamped to 5 years', 'ofc', 'who', ['0\u20132 years', '0\u20135 years']],
+    ['WHO OFC is clamped to 5 years', 'ofc', 'who', ['0\u20132 years', '0\u20135.08 years']],
     ['WHO height/BMI stop at 19 years', 'height', 'who', ['0\u20132 years', '0\u20134 years', '0\u201318 years', '2\u201318 years', '8\u201319 years']],
     ['CDC OFC is clamped to 3 years', 'ofc', 'cdc', ['0\u20132 years', '0\u20133 years']],
   ])('%s', (_name, chartType, reference, expected) => {
@@ -96,7 +115,7 @@ describe('reference-aware age range presets', () => {
   });
 
   test('default selection falls back to the last available preset when clamped', () => {
-    document.body.innerHTML = `<div id="ageRangeSelector" role="radiogroup" aria-label="Age range"></div>`;
+    document.body.innerHTML = `<main data-reference-max-age='${JSON.stringify(MAX_AGE)}'></main><div id="ageRangeSelector" role="radiogroup" aria-label="Age range"></div>`;
     appState.lastResults = { age_years: 8 };
     appState.lastPayload = { sex: 'male', reference: 'who' };
     __chartTestHooks.renderAgeRangeSelectorForTest('weight');

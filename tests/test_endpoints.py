@@ -1278,3 +1278,19 @@ class TestWhoAndTrisomy21AapEndpoints:
             payload = {"reference": ref, "measurement_method": method, "sex": "female"}
             response = client.post("/chart-data", json=payload)
             assert response.status_code == 200, (ref, method)
+
+
+class TestReferenceMaxAgeAttribute:
+    def test_index_carries_server_age_limits(self, client):
+        import html
+        import json
+        import re
+
+        page = client.get("/").get_data(as_text=True)
+        m = re.search(r"data-reference-max-age=(['\"])(.*?)\1", page)
+        assert m, "data-reference-max-age attribute missing"
+        limits = json.loads(html.unescape(m.group(2)))
+        assert limits["uk-who"]["female"]["ofc"] == 17
+        assert limits["uk-who"]["male"]["ofc"] == 18
+        assert limits["trisomy-21"]["male"]["bmi"] == 18.82
+        assert limits["trisomy-21"]["female"]["bmi"] == 18.82
